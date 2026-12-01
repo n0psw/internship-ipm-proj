@@ -118,3 +118,15 @@ class AiUsage(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     kind = Column(String(20), nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class UserProfile(Base):
+    """Optional, saved only when the student presses "Save as my CV". Used to write cover letters
+    without pasting the CV every time. Contacts are hidden by the browser before saving."""
+
+    __tablename__ = "user_profiles"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True, index=True)
+    cv_text = Column(Text, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)

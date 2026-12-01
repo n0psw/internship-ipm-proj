@@ -29,6 +29,41 @@
     return ''
   }
 
+  // Plain text with line breaks kept, from HTML or from an element. Parsed in an inert document
+  // (DOMParser), so nothing in the page's own markup can run or load.
+  const MAX_DESCRIPTION = 8000
+  function blockText(root) {
+    const parts = []
+    const walk = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3) parts.push(child.nodeValue)
+        else if (child.nodeType === 1) {
+          const tag = child.tagName.toLowerCase()
+          if (tag === 'script' || tag === 'style') continue
+          if (tag === 'li') parts.push('\n- ')
+          if (tag === 'br' || /^(p|div|h[1-6]|ul|ol|tr)$/.test(tag)) parts.push('\n')
+          walk(child)
+          if (/^(p|div|h[1-6]|li|ul|ol|tr)$/.test(tag)) parts.push('\n')
+        }
+      }
+    }
+    walk(root)
+    return parts
+      .join('')
+      .replace(/&nbsp;/g, ' ')
+      .split('\n')
+      .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, MAX_DESCRIPTION)
+  }
+
+  function htmlToText(doc, html) {
+    const Parser = (doc.defaultView && doc.defaultView.DOMParser) || (typeof DOMParser !== 'undefined' ? DOMParser : null)
+    if (!Parser) return clean(String(html).replace(/<[^>]+>/g, ' ')).slice(0, MAX_DESCRIPTION)
+    return blockText(new Parser().parseFromString(String(html), 'text/html').body)
+  }
+
   const meta = (doc, name) => {
     const el = doc.querySelector(`meta[property="${name}"], meta[name="${name}"]`)
     return clean(el && el.getAttribute('content'))
@@ -120,6 +155,7 @@
         position: clean(posting.title),
         company: nameOf(posting.hiringOrganization),
         location: locationOf(posting),
+        description: posting.description ? htmlToText(doc, posting.description) : '',
         deadline: until ? until[0] : '',
       }
     }
@@ -133,6 +169,10 @@
       position: text(doc, ['[data-qa="vacancy-title"]']),
       company: text(doc, ['[data-qa="vacancy-company-name"]', '[data-qa="vacancy-company"]']),
       location: text(doc, ['[data-qa="vacancy-view-raw-address"]', '[data-qa="vacancy-view-location"]']),
+      description: (() => {
+        const el = doc.querySelector('[data-qa="vacancy-description"]')
+        return el ? blockText(el) : ''
+      })(),
     }
   }
 
@@ -217,6 +257,7 @@
       position: position || guess.position || '',
       location: pick('location').replace(/,\s*$/, ''),
       deadline: isDefaultHhExpiry(host, ld) ? '' : ld.deadline || '',
+      description: pick('description'),
       source: sourceOf(host),
       job_url: cleanUrl(pageUrl),
       // Both names came from the page's own data, not from its title.

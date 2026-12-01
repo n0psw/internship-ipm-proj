@@ -37,7 +37,7 @@ form, section { display: grid; gap: 10px; }
 label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-input, select {
+input, select, textarea {
   width: 100%;
   padding: 7px 8px;
   font: inherit;
@@ -75,3 +75,8 @@ p { margin: 0; }
 .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
 label.check input { width: auto; }
+
+#letter { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+#letter h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+#letter-out { display: grid; gap: 8px; }
+textarea { resize: vertical; line-height: 1.4; }

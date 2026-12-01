@@ -948,6 +948,51 @@
         ]
       }
     },
+    "/api/cv/letter": {
+      "post": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Write Letter",
+        "description": "A cover letter for one vacancy, from the CV in the request or else the saved CV.",
+        "operationId": "write_letter_api_cv_letter_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/cv/{step}": {
       "post": {
         "tags": [
@@ -1007,6 +1052,100 @@
             }
           }
         }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Profile",
+        "operationId": "get_profile_api_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Delete Profile",
+        "operationId": "delete_profile_api_profile_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/profile/cv": {
+      "put": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Save Cv",
+        "operationId": "save_cv_api_profile_cv_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileCvIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/": {
@@ -1777,6 +1916,108 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LetterRequest": {
+        "properties": {
+          "vacancy_text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 50,
+            "title": "Vacancy Text"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "cv_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 15000,
+                "minLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vacancy_text"
+        ],
+        "title": "LetterRequest"
+      },
+      "ProfileCvIn": {
+        "properties": {
+          "cv_text": {
+            "type": "string",
+            "maxLength": 15000,
+            "minLength": 100,
+            "title": "Cv Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv_text"
+        ],
+        "title": "ProfileCvIn"
+      },
+      "ProfileOut": {
+        "properties": {
+          "has_cv": {
+            "type": "boolean",
+            "title": "Has Cv"
+          },
+          "cv_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Text"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_cv"
+        ],
+        "title": "ProfileOut"
       },
       "SavedJobOut": {
         "properties": {

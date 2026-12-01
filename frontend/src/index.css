@@ -298,6 +298,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); out
 label.check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.929rem; }
 label.check input { width: auto; height: auto; }
 
+.lab-saved { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 760px; margin: -8px 0 20px; }
 .lab-steps { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .lab-step { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); }
 .lab-step > header { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--rule); }

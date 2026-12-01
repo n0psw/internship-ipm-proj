@@ -86,7 +86,7 @@ UTC timestamps, search and filters, the dashboard numbers, Alembic migrations an
 demo seed. Tests are grouped by user story: `test_auth.py` (US-01/02),
 `test_applications.py` (US-03..07, US-09), `test_dashboard.py` (US-08/10),
 `test_infrastructure.py` (migrations, seed, CORS), `test_job_lookup.py` (job link matching and the
-saved-links list for the browser extension), `test_board.py` (community board), `test_cv.py` and `test_ai_sdk.py` (CV Lab).
+saved-links list for the browser extension), `test_board.py` (community board), `test_cv.py`, `test_letter.py` and `test_ai_sdk.py` (CV Lab).
 
 Frontend helpers (CSV export, date handling) have plain Node tests, no extra packages:
 
@@ -124,7 +124,9 @@ Page *CV Lab*: paste a CV and go through four steps. **1. Roast my CV** (an hone
 jokes, no rewriting), **2. Rewrite for recruiters** (results instead of duties; nothing is invented, where a
 number is missing you get a `[add a number]` hint), **3. Recruiter's first impression** (an AI's opinion on the CV text, not a forecast: 3 strengths, best role,
 yes or no) and **4. Tailor to a vacancy** (paste the vacancy text, optionally note the result as the CV
-version of one of your applications). The answer streams in as it is written.
+version of one of your applications) and **5. Cover letter** (a short letter for the vacancy from step 4, in the
+language of the vacancy; the browser extension does the same on hh.kz and types it into the letter field, never
+sending anything). The answer streams in as it is written.
 
 Set it up (this is all that is needed):
 
@@ -138,7 +140,11 @@ Set it up (this is all that is needed):
   `gpt-6.2-sol` ($2 / $10). `AI_DAILY_LIMIT` (default 20) caps requests per student per day.
 - **Privacy.** The CV text goes to OpenAI with `store=false` and a hashed user id; we store no text, only
   a counter row per request (for the limit). Email, phone and @handles are replaced by placeholders in the
-  browser before sending (switchable). Nothing the user wrote is logged.
+  browser before sending (switchable). Nothing the user wrote is logged. **One exception, on purpose:** the
+  student can press *Save the CV above as my CV* so that cover letters (and the browser extension) work without
+  pasting it again. It is stored with contacts hidden, one per student, and *Delete it* removes it.
+- **API:** `POST /api/cv/{roast,rewrite,verdict,tailor}`, `POST /api/cv/letter`, `GET /api/cv/status`,
+  `GET /api/profile`, `PUT /api/profile/cv`, `DELETE /api/profile` (table `user_profiles`, migration `0005`).
 - **Prompts** are in `backend/cv_prompts.py`, the OpenAI calls in `backend/ai.py` (one file).
 - **Tests** do not need a key: `test_cv.py` fakes the client, `test_ai_sdk.py` runs the real SDK against a
   local server that speaks the Responses API.

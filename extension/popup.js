@@ -1,4 +1,4 @@
-import { ApiError, DEFAULT_APP_URL, apiFetch, loadSession, localDatePlus } from './lib.js'
+import { ApiError, DEFAULT_APP_URL, apiFetch, loadSession, localDatePlus, streamNdjson } from './lib.js'
 
 const SOURCES = ['hh.ru', 'LinkedIn', 'Telegram', 'Company website', 'University', 'Referral', 'Other']
 const NEXT_STATUS = { Saved: 'Applied', Applied: 'Interview' } // the one step the popup offers
@@ -9,6 +9,9 @@ const views = ['login', 'saved', 'save', 'done'].map((id) => $(id))
 
 let session = { appUrl: DEFAULT_APP_URL, token: '', user: null }
 let current = null // the saved application shown in the "already saved" view
+let pageJob = null // what was read from the open page
+let pageTab = null
+let overwriteNext = false // the letter field already had text and the person agreed to replace it
 
 const api = (path, options) => apiFetch(session, path, options)
 
@@ -29,9 +32,13 @@ async function ensureAccess(appUrl) {
 
 // ─── Screens ────────────────────────────────────────────────────────────────
 
+// The cover-letter block belongs to hh.kz vacancies, next to the save / already-saved views.
+const hasLetterSupport = () => Boolean(session.token && pageJob && pageJob.source === 'hh.ru' && !pageJob.notVacancy)
+
 function show(view) {
   for (const el of views) el.hidden = el !== view
   $('logout').hidden = !session.token
+  $('letter').hidden = !(hasLetterSupport() && (view === $('save') || view === $('saved') || view === $('done')))
 }
 
 function say(text, kind = 'error') {
@@ -144,6 +151,8 @@ async function start() {
   show(null)
   say('Reading the page…', 'info')
   const { tab, job } = await readTab()
+  pageJob = job
+  pageTab = tab
   if (!tab?.url || !/^https?:/.test(tab.url)) return say('Open a job page in this tab, then click the icon again.', 'info')
 
   if (job?.notVacancy) return say('This page is not a single vacancy. Open the vacancy itself, then click the icon again.', 'info')
@@ -198,6 +207,82 @@ $('advance').addEventListener('click', (e) =>
 $('follow-up').addEventListener('click', (e) =>
   quickAction(e.currentTarget, { follow_up_date: localDatePlus(FOLLOW_UP_DAYS) }, (app) => `We will remind you on ${app.follow_up_date}.`),
 )
+
+// ─── Cover letter (hh.kz) ───────────────────────────────────────────────────
+
+async function writeLetter() {
+  say('')
+  $('open-cvlab').hidden = true
+  if (!pageJob || (pageJob.description || '').length < 50) {
+    return say('This page has no vacancy text to write the letter from. Open the vacancy page itself.')
+  }
+  const button = $('write-letter')
+  const box = $('letter-text')
+  button.disabled = true
+  box.value = ''
+  $('letter-out').hidden = false
+  overwriteNext = false
+  let received = ''
+  try {
+    const { remaining } = await streamNdjson(
+      session,
+      '/cv/letter',
+      { vacancy_text: pageJob.description, company: pageJob.company || null, position: pageJob.position || null },
+      (piece) => {
+        received += piece
+        box.value = received
+      },
+    )
+    say(remaining == null ? 'Letter ready. Read it and edit it before you use it.' : `Letter ready. Read it and edit it before you use it. ${remaining} requests left today.`, 'info')
+  } catch (err) {
+    if (err.status === 401) return expire()
+    if (!received) $('letter-out').hidden = true
+    say(err.message)
+    if (err.status === 409) $('open-cvlab').hidden = false // no saved CV yet
+  } finally {
+    button.disabled = false
+  }
+}
+$('write-letter').addEventListener('click', writeLetter)
+$('open-cvlab').addEventListener('click', () => chrome.tabs.create({ url: `${session.appUrl}/cv` }))
+
+$('copy-letter').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('letter-text').value)
+    say('Copied.', 'info')
+  } catch {
+    say('Could not copy. Select the text and copy it by hand.')
+  }
+})
+
+// Types the letter into the open page. Only text: nothing on the page is clicked or sent.
+async function fillLetter() {
+  const text = $('letter-text').value.trim()
+  if (!text || !pageTab) return
+  say('')
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: pageTab.id }, files: ['fill.js'] })
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: pageTab.id },
+      func: (letter, overwrite) => globalThis.__internshipFillLetter(document, letter, { overwrite }),
+      args: [text, overwriteNext],
+    })
+    const outcome = result?.result || { status: 'not_found' }
+    overwriteNext = outcome.status === 'not_empty'
+    if (outcome.status === 'filled') {
+      say(`The letter is in the field${outcome.truncated ? ' (shortened to the field’s limit)' : ''}. Read it, then send the response yourself.`, 'info')
+    } else if (outcome.status === 'not_empty') {
+      say('The field already has text. Press Fill again to replace it.', 'info')
+    } else if (outcome.status === 'ambiguous') {
+      say('Several fields look like a cover letter. Click into the right one on the page, then press Fill again.')
+    } else {
+      say('No letter field is open on the page. Open it yourself first (on hh: the response window or «Написать сопроводительное»), or click into the field, then press Fill again.')
+    }
+  } catch {
+    say('Could not reach the page. Reload the vacancy page and try again.')
+  }
+}
+$('fill-letter').addEventListener('click', fillLetter)
 
 // ─── Save ───────────────────────────────────────────────────────────────────
 

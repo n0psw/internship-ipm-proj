@@ -7,7 +7,9 @@ import { JSDOM } from 'jsdom'
 
 import { localDatePlus } from '../lib.js'
 
-const { extractJob } = createRequire(import.meta.url)('../extract.js')
+const require = createRequire(import.meta.url)
+const { extractJob } = require('../extract.js')
+const { fillCoverLetter } = require('../fill.js')
 const html = readFileSync(new URL('../popup.html', import.meta.url), 'utf8')
 // popup.js imports ./lib.js; a data: URL has no base, so point the import at the real file.
 const libUrl = new URL('../lib.js', import.meta.url).href
@@ -19,15 +21,16 @@ let run = 0
 const tick = () => new Promise((r) => setTimeout(r, 20))
 
 // Loads the popup with the given stored session and server behaviour; returns handles to poke at it.
-async function openPopup({ stored = {}, tabUrl = TAB_URL, server }) {
+async function openPopup({ stored = {}, tabUrl = TAB_URL, server, pageEdit = (h) => h }) {
   const dom = new JSDOM(html, { url: 'chrome-extension://abc/popup.html' })
   const { document } = dom.window
   const requests = []
   const store = { ...stored }
   const opened = []
   const messages = []
+  const scripts = []
 
-  const pageDom = new JSDOM(hhPage, { url: tabUrl })
+  const pageDom = new JSDOM(pageEdit(hhPage), { url: tabUrl })
   globalThis.document = document
   globalThis.chrome = {
     storage: { local: { get: async () => ({ ...store }), set: async (o) => Object.assign(store, o) } },
@@ -36,20 +39,31 @@ async function openPopup({ stored = {}, tabUrl = TAB_URL, server }) {
     tabs: { query: async () => [{ id: 1, url: tabUrl }], create: async (o) => opened.push(o.url) },
     scripting: {
       // 1st call injects extract.js, 2nd runs the function in the page
-      executeScript: async ({ func }) => (func ? [{ result: extractJob(pageDom.window.document, tabUrl) }] : [{}]),
+      executeScript: async ({ func, args }) => {
+        scripts.push({ func: Boolean(func), args })
+        if (!func) return [{}]
+        if (args) return [{ result: fillCoverLetter(pageDom.window.document, args[0], { overwrite: args[1], isVisible: () => true }) }]
+        return [{ result: extractJob(pageDom.window.document, tabUrl) }]
+      },
     },
   }
   globalThis.fetch = async (url, init = {}) => {
     const path = new URL(url).pathname.replace(/^\/api/, '') + new URL(url).search
     requests.push({ path, method: init.method || 'GET', body: init.body && JSON.parse(init.body), auth: init.headers?.Authorization })
-    const { status = 200, json = null } = server(path, init)
-    return { ok: status < 400, status, json: async () => json }
+    const { status = 200, json = null, stream = null, headers = {} } = server(path, init)
+    const body = stream && {
+      getReader() {
+        const chunks = [new TextEncoder().encode(stream.map((f) => JSON.stringify(f) + '\n').join(''))]
+        return { read: async () => (chunks.length ? { value: chunks.shift(), done: false } : { value: undefined, done: true }) }
+      },
+    }
+    return { ok: status < 400, status, json: async () => json, headers: { get: (name) => headers[name] ?? headers[name.toLowerCase()] ?? null }, body }
   }
 
   // A data: URL is a fresh module every time (a file URL would be cached and run only once).
   await import(`data:text/javascript;charset=utf-8,${encodeURIComponent(`${popupSource}\n//run ${++run}`)}`)
   await tick()
-  return { document, requests, store, opened, messages, visible: () => ['login', 'saved', 'save', 'done'].filter((id) => !document.getElementById(id).hidden) }
+  return { document, requests, store, opened, messages, scripts, pageDom, visible: () => ['login', 'saved', 'save', 'done'].filter((id) => !document.getElementById(id).hidden) }
 }
 
 const fill = (document, values) => {
@@ -218,4 +232,155 @@ test('the follow-up checkbox on the save form sets the reminder date', async () 
   await tick()
   assert.equal(p.requests.find((r) => r.method === 'POST').body.follow_up_date, localDatePlus(7))
   assert.deepEqual(p.messages, [{ type: 'refresh' }])
+})
+
+// ─── cover letter on hh.kz ────────────────────────────────────────────────────
+
+const DESCRIPTION = 'Ищем начинающего специалиста в HR. Нужны аккуратность и желание учиться. Опыт не обязателен. Будешь работать с кандидатами и документами.'
+const withDescription = (h) => h.replace('<p>Ищем начинающего специалиста</p>', `<p>${DESCRIPTION}</p>`)
+const withLetterField = (h) => withDescription(h).replace('</body>', '<div role="dialog"><textarea id="letter" placeholder="Ваше сопроводительное письмо…"></textarea><button id="send" type="submit">Откликнуться</button></div></body>')
+const LETTER_FRAMES = [{ t: 'text', d: 'Здравствуйте! ' }, { t: 'text', d: 'Меня заинтересовала стажировка.' }, { t: 'done' }]
+
+const letterServer = (over = {}) => (path, init) => {
+  if (path === '/cv/letter') return over.letter ?? { stream: LETTER_FRAMES, headers: { 'X-Remaining-Requests': '17' } }
+  return init.method === 'POST' ? { status: 201, json: { id: 1 } } : { json: null }
+}
+const visibleLetter = (p) => !p.document.getElementById('letter').hidden
+const clickBtn = (p, id) => p.document.getElementById(id).click()
+
+test('the cover-letter block appears for hh.kz vacancies, in the save and the already-saved view', async () => {
+  const fresh = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withDescription })
+  assert.deepEqual(fresh.visible(), ['save'])
+  assert.equal(visibleLetter(fresh), true)
+  const saved = await openPopup({ stored: { token: 'T' }, server: () => ({ json: { id: 7, company: 'K', position: 'P', status: 'Saved' } }), pageEdit: withDescription })
+  assert.deepEqual(saved.visible(), ['saved'])
+  assert.equal(visibleLetter(saved), true)
+})
+
+test('no cover-letter block on other sites, when logged out, or on a page that is not a vacancy', async () => {
+  const other = await openPopup({ stored: { token: 'T' }, tabUrl: 'https://kaspi.kz/careers/backend', server: letterServer(), pageEdit: withDescription })
+  assert.equal(visibleLetter(other), false)
+  const loggedOut = await openPopup({ server: letterServer() })
+  assert.equal(visibleLetter(loggedOut), false)
+  const search = await openPopup({ stored: { token: 'T' }, tabUrl: 'https://hh.kz/search/vacancy?text=intern', server: letterServer() })
+  assert.equal(visibleLetter(search), false)
+})
+
+test('writing the letter sends the vacancy text from the page and streams the answer into the box', async () => {
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withDescription })
+  clickBtn(p, 'write-letter')
+  await tick()
+  const request = p.requests.find((r) => r.path === '/cv/letter')
+  assert.equal(request.method, 'POST')
+  assert.equal(request.auth, 'Bearer T')
+  assert.deepEqual(request.body, { vacancy_text: DESCRIPTION, company: 'KLEESOFT KZ', position: 'Стажер в отдел HR' })
+  assert.equal(p.document.getElementById('letter-text').value, 'Здравствуйте! Меня заинтересовала стажировка.')
+  assert.equal(p.document.getElementById('letter-out').hidden, false)
+  assert.match(p.document.getElementById('message').textContent, /Letter ready.*17 requests left today/)
+  assert.equal(p.document.getElementById('write-letter').disabled, false)
+})
+
+test('"Fill the letter field" types the text into the field on the page and nothing else', async () => {
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withLetterField })
+  clickBtn(p, 'write-letter')
+  await tick()
+  let clicked = 0
+  let submitted = 0
+  const page = p.pageDom.window.document
+  page.addEventListener('click', () => clicked++, true)
+  page.addEventListener('submit', () => submitted++, true)
+  clickBtn(p, 'fill-letter')
+  await tick()
+  assert.equal(page.getElementById('letter').value, 'Здравствуйте! Меня заинтересовала стажировка.')
+  assert.equal(clicked + submitted, 0)
+  assert.match(p.document.getElementById('message').textContent, /The letter is in the field.*send the response yourself/)
+  const fillCall = p.scripts.find((s) => s.args)
+  assert.deepEqual(fillCall.args, ['Здравствуйте! Меня заинтересовала стажировка.', false])
+})
+
+test('an edited letter is what gets filled', async () => {
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withLetterField })
+  clickBtn(p, 'write-letter')
+  await tick()
+  p.document.getElementById('letter-text').value = 'Моя версия письма.'
+  clickBtn(p, 'fill-letter')
+  await tick()
+  assert.equal(p.pageDom.window.document.getElementById('letter').value, 'Моя версия письма.')
+})
+
+test('no letter field open yet: the person is told to open it themselves', async () => {
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withDescription })
+  clickBtn(p, 'write-letter')
+  await tick()
+  clickBtn(p, 'fill-letter')
+  await tick()
+  assert.match(p.document.getElementById('message').textContent, /No letter field is open.*Open it yourself/)
+})
+
+test('text already in the field is replaced only after a second press', async () => {
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withLetterField })
+  clickBtn(p, 'write-letter')
+  await tick()
+  const field = p.pageDom.window.document.getElementById('letter')
+  field.value = 'Уже написанный мной текст'
+  clickBtn(p, 'fill-letter')
+  await tick()
+  assert.equal(field.value, 'Уже написанный мной текст')
+  assert.match(p.document.getElementById('message').textContent, /already has text/)
+  clickBtn(p, 'fill-letter')
+  await tick()
+  assert.equal(field.value, 'Здравствуйте! Меня заинтересовала стажировка.')
+  assert.deepEqual(p.scripts.filter((s) => s.args).map((s) => s.args[1]), [false, true])
+})
+
+test('no saved CV: the server message is shown with a way to open CV Lab', async () => {
+  const p = await openPopup({
+    stored: { token: 'T' },
+    server: letterServer({ letter: { status: 409, json: { detail: 'Save your CV first: in CV Lab press "Save as my CV".' } } }),
+    pageEdit: withDescription,
+  })
+  clickBtn(p, 'write-letter')
+  await tick()
+  assert.match(p.document.getElementById('message').textContent, /Save your CV first/)
+  assert.equal(p.document.getElementById('letter-out').hidden, true)
+  assert.equal(p.document.getElementById('open-cvlab').hidden, false)
+  clickBtn(p, 'open-cvlab')
+  assert.deepEqual(p.opened, ['https://internship-ipm-proj.vercel.app/cv'])
+})
+
+test('a page without a vacancy text writes nothing and asks for nothing', async () => {
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer() }) // the fixture description is too short
+  clickBtn(p, 'write-letter')
+  await tick()
+  assert.match(p.document.getElementById('message').textContent, /no vacancy text/)
+  assert.equal(p.requests.some((r) => r.path === '/cv/letter'), false)
+})
+
+test('an error while writing is shown; an expired session goes back to login', async () => {
+  const failing = await openPopup({
+    stored: { token: 'T' },
+    server: letterServer({ letter: { stream: [{ t: 'error', d: 'The AI service is busy right now. Try again in a minute.' }] } }),
+    pageEdit: withDescription,
+  })
+  clickBtn(failing, 'write-letter')
+  await tick()
+  assert.equal(failing.document.getElementById('message').textContent, 'The AI service is busy right now. Try again in a minute.')
+  assert.equal(failing.document.getElementById('letter-out').hidden, true)
+
+  const expired = await openPopup({ stored: { token: 'OLD' }, server: letterServer({ letter: { status: 401, json: { detail: 'x' } } }), pageEdit: withDescription })
+  clickBtn(expired, 'write-letter')
+  await tick()
+  assert.deepEqual(expired.visible(), ['login'])
+  assert.equal(visibleLetter(expired), false)
+})
+
+test('Copy puts the letter on the clipboard', async () => {
+  const copied = []
+  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async (t) => copied.push(t) } }, configurable: true })
+  const p = await openPopup({ stored: { token: 'T' }, server: letterServer(), pageEdit: withDescription })
+  clickBtn(p, 'write-letter')
+  await tick()
+  clickBtn(p, 'copy-letter')
+  await tick()
+  assert.deepEqual(copied, ['Здравствуйте! Меня заинтересовала стажировка.'])
 })

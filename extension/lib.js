@@ -126,3 +126,56 @@ export async function apiFetch(session, path, { method = 'GET', body } = {}) {
   if (!res.ok) throw new ApiError(detailMessage(data?.detail) || `Server error (${res.status})`, res.status)
   return data
 }
+
+// POST that answers as newline-delimited JSON frames: {t:"text",d}, {t:"done"}, {t:"error",d}.
+// Calls onText with each piece; resolves with how many requests are left today.
+export async function streamNdjson(session, path, body, onText) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let res
+  try {
+    res = await fetch(`${session.appUrl}/api${path}`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    clearTimeout(timer)
+    throw new ApiError(`Cannot reach ${session.appUrl}. If the server was asleep, try again in a minute.`)
+  }
+  try {
+    if (!res.ok) {
+      const data = await res.json().catch(() => null)
+      throw new ApiError(detailMessage(data?.detail) || `Server error (${res.status})`, res.status)
+    }
+    const remaining = Number(res.headers.get('X-Remaining-Requests'))
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let finished = false
+    for (;;) {
+      const { value, done } = await reader.read()
+      buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done })
+      const lines = (done ? buffer + '\n' : buffer).split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        if (!line.trim()) continue
+        let frame
+        try {
+          frame = JSON.parse(line)
+        } catch {
+          continue
+        }
+        if (frame.t === 'text') onText?.(frame.d)
+        else if (frame.t === 'done') finished = true
+        else if (frame.t === 'error') throw new ApiError(frame.d)
+      }
+      if (done) break
+    }
+    if (!finished) throw new ApiError('The connection was interrupted before the letter was finished.')
+    return { remaining: Number.isFinite(remaining) ? remaining : null }
+  } finally {
+    clearTimeout(timer)
+  }
+}

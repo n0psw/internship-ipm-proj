@@ -18,6 +18,7 @@ test('hh.kz: structured data gives company, role and city', () => {
     position: 'Стажер в отдел HR',
     location: 'Алматы',
     deadline: '', // hh's default 30-day listing expiry is not a deadline
+    description: 'Ищем начинающего специалиста',
     source: 'hh.ru',
     job_url: 'https://hh.kz/vacancy/140006843',
     confident: true,
@@ -107,4 +108,32 @@ test('hh.kz and LinkedIn pages that are not one vacancy are reported as such', (
   ]) {
     assert.equal(run('hh-vacancy', url).notVacancy, true, url)
   }
+})
+
+// The description sits inside a JSON string in a <script>, so "</" must be written as "<\\/" there.
+const ldDescription = (html) => (page) =>
+  page.replace('"<p>Ищем начинающего специалиста</p>"', JSON.stringify(html).replace(/<\//g, '<\\/'))
+
+test('the vacancy text is read as plain text with line breaks, from structured data', () => {
+  const html = '<p>Ищем <b>стажёра</b> в HR.</p><ul><li>Python</li><li>SQL&nbsp;и Git</li></ul><br>Пишите!<script>alert(1)</script>'
+  const job = run('hh-vacancy', 'https://hh.kz/vacancy/140006843', ldDescription(html))
+  assert.equal(job.description, 'Ищем стажёра в HR.\n- Python\n- SQL и Git\nПишите!')
+})
+
+test('without structured data hh.kz description comes from the page markup', () => {
+  const job = run('hh-vacancy-no-ld', 'https://hh.kz/vacancy/1', (h) =>
+    h.replace('</body>', '<div data-qa="vacancy-description"><p>Задачи:</p><ul><li>отчёты</li><li>тесты</li></ul></div></body>'),
+  )
+  assert.equal(job.description, 'Задачи:\n- отчёты\n- тесты')
+})
+
+test('the description is capped and never runs the page markup', () => {
+  const long = '<p>' + 'слово '.repeat(5000) + '</p>'
+  const job = run('hh-vacancy', 'https://hh.kz/vacancy/140006843', ldDescription(long + '<img src=x onerror=globalThis.pwned=1>'))
+  assert.ok(job.description.length <= 8000 && job.description.length > 7000)
+  assert.equal(globalThis.pwned, undefined)
+})
+
+test('a page without a description gives an empty one', () => {
+  assert.equal(run('plain', 'https://example.kz/jobs/1').description, '')
 })

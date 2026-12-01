@@ -228,6 +228,31 @@ class CvRequest(BaseModel):
     mode: Literal["honest", "roast"] = "honest"  # tone of the first step only
 
 
+CvText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=100, max_length=15000)]
+
+
+class ProfileCvIn(BaseModel):
+    cv_text: CvText
+
+
+class ProfileOut(BaseModel):
+    has_cv: bool
+    cv_text: Optional[str] = None
+    updated_at: Optional[UTCDateTime] = None
+
+
+class LetterRequest(BaseModel):
+    vacancy_text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=50, max_length=10000)]
+    company: _optional_text(200) = None
+    position: _optional_text(200) = None
+    cv_text: Optional[CvText] = None  # when left out, the saved CV is used
+
+    @field_validator("company", "position")
+    @classmethod
+    def blank_to_none(cls, v):
+        return v or None
+
+
 class CvStatus(BaseModel):
     enabled: bool  # the server has an AI key
     daily_limit: int

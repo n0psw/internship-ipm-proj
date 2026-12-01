@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { streamCv } from '../api/cvStream'
 import { maskContacts } from '../utils/maskContacts'
+import { timeAgo } from '../utils/dates'
 import { REWRITE_NOTES, TAILOR_NOTES, splitAnswer } from '../utils/splitAnswer'
 import Markdown from '../components/Markdown'
 import Navbar from '../components/Navbar'
 
 const MIN_CV = 100
 const MAX_CV = 15000
-const EMPTY = { roast: '', rewrite: '', verdict: '', tailor: '' }
+const EMPTY = { roast: '', rewrite: '', verdict: '', tailor: '', letter: '' }
 const NO_NOTES = { rewrite: '', tailor: '' }
 
 function Copy({ text }) {
@@ -57,11 +58,13 @@ export default function CvLabPage() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [status, setStatus] = useState(null)
+  const [profile, setProfile] = useState({ has_cv: false, cv_text: null, updated_at: null }) // the CV saved for cover letters
   const abort = useRef(null)
 
   useEffect(() => {
     api.get('/cv/status').then((r) => setStatus(r.data)).catch(() => setStatus({ enabled: false, remaining: 0, daily_limit: 0 }))
     api.get('/applications').then((r) => setApplications(r.data)).catch(() => {})
+    api.get('/profile').then((r) => setProfile(r.data)).catch(() => {})
     return () => abort.current?.abort()
   }, [])
 
@@ -78,8 +81,14 @@ export default function CvLabPage() {
     setError('')
     setInfo('')
     const source = step === 'rewrite' || step === 'roast' ? cv : working
-    const body = { cv_text: prepare(source), mode }
+    let body = { cv_text: prepare(source), mode }
     if (step === 'tailor') body.vacancy_text = vacancy
+    if (step === 'letter') {
+      // The CV in the box if there is one, otherwise the saved CV (the server uses it when none is sent).
+      const app = applications.find((a) => String(a.id) === appId)
+      body = { vacancy_text: vacancy, company: app?.company || null, position: app?.position || null }
+      if (source.trim().length >= MIN_CV) body.cv_text = prepare(source)
+    }
     set(step, '')
     setNotes((n) => ({ ...n, [step]: '' }))
     setRunning(step)
@@ -126,6 +135,27 @@ export default function CvLabPage() {
     }
   }
 
+  const saveCv = async (text) => {
+    try {
+      // Saved with contacts hidden, whatever the checkbox says: the letters do not need them.
+      const res = await api.put('/profile/cv', { cv_text: maskContacts(text) })
+      setProfile(res.data)
+      setInfo('Saved as your CV for cover letters (email, phone and @handles hidden). The browser extension uses it on hh.kz.')
+    } catch (err) {
+      setError(errorMessage(err, 'Could not save the CV'))
+    }
+  }
+
+  const deleteCv = async () => {
+    try {
+      await api.delete('/profile')
+      setProfile({ has_cv: false, cv_text: null, updated_at: null })
+      setInfo('Your saved CV was deleted.')
+    } catch (err) {
+      setError(errorMessage(err, 'Could not delete the CV'))
+    }
+  }
+
   const startOver = () => {
     abort.current?.abort()
     setResults(EMPTY)
@@ -135,11 +165,11 @@ export default function CvLabPage() {
   }
 
   const busy = running !== null
-  const Run = ({ step, label, disabled }) =>
+  const Run = ({ step, label, disabled, needsCv = true }) =>
     running === step ? (
       <button type="button" className="btn" onClick={() => abort.current?.abort()}>Stop</button>
     ) : (
-      <button type="button" id={`btn-${step}`} className="btn btn-primary" onClick={() => run(step)} disabled={busy || blocked || !cvOk || disabled}>
+      <button type="button" id={`btn-${step}`} className="btn btn-primary" onClick={() => run(step)} disabled={busy || blocked || (needsCv && !cvOk) || disabled}>
         {label}
       </button>
     )
@@ -201,6 +231,19 @@ export default function CvLabPage() {
           </div>
         </section>
 
+        <section className="lab-saved" aria-label="Saved CV">
+          <span className="muted small" id="saved-cv-status">
+            {profile.has_cv ? `Your CV for cover letters is saved (${timeAgo(profile.updated_at)}).` : 'No CV saved for cover letters yet.'}
+          </span>
+          <button type="button" id="btn-save-cv" className="btn" onClick={() => saveCv(cv)} disabled={!cvOk}>Save the CV above as my CV</button>
+          {profile.has_cv && (
+            <>
+              <button type="button" className="link-btn" onClick={() => setCv(profile.cv_text || '')} disabled={busy}>Load it</button>
+              <button type="button" className="link-btn" onClick={deleteCv}>Delete it</button>
+            </>
+          )}
+        </section>
+
         <div className="lab-steps">
           <Step n={1} title="Roast my CV" hint="What a recruiter would pick on. No rewriting yet.">
             <div className="lab-actions">
@@ -222,7 +265,11 @@ export default function CvLabPage() {
               <div className="lab-result" id="result-rewrite">
                 <div className="lab-result-head">
                   <span className="muted small">Fill in the [add a number] hints with real values. Contacts show as [EMAIL] and [PHONE]: add them back.</span>
-                  <Copy text={results.rewrite} />
+                  <span>
+                    <button type="button" className="link-btn" onClick={() => saveCv(results.rewrite)} disabled={results.rewrite.trim().length < MIN_CV || running === 'rewrite'}>Save as my CV</button>
+                    {' · '}
+                    <Copy text={results.rewrite} />
+                  </span>
                 </div>
                 <textarea rows={16} value={results.rewrite} onChange={(e) => set('rewrite', e.target.value)} aria-label="Rewritten CV" readOnly={running === 'rewrite'} />
                 {notes.rewrite && <div className="lab-notes" id="notes-rewrite"><Markdown text={notes.rewrite} /></div>}
@@ -270,6 +317,22 @@ export default function CvLabPage() {
                 {appId && running !== 'tailor' && (
                   <button type="button" className="btn" onClick={noteVersion}>Note it as the CV version of this application</button>
                 )}
+              </div>
+            )}
+          </Step>
+
+          <Step n={5} title="Cover letter" hint="A short letter for one vacancy, from the CV above (or your saved CV) and the vacancy text from step 4. On hh.kz the extension writes and fills the same letter for you.">
+            <div className="lab-actions">
+              <Run step="letter" label="Write a cover letter" needsCv={false} disabled={vacancy.trim().length < 50 || (!cvOk && !profile.has_cv)} />
+              {vacancy.trim().length < 50 && <span className="muted small">Paste the vacancy text in step 4 first.</span>}
+            </div>
+            {results.letter && (
+              <div className="lab-result" id="result-letter">
+                <div className="lab-result-head">
+                  <span className="muted small">Read it and edit it: it is a draft. Nothing is invented from outside your CV, but you decide what is true.</span>
+                  <Copy text={results.letter} />
+                </div>
+                <textarea rows={10} value={results.letter} onChange={(e) => set('letter', e.target.value)} aria-label="Cover letter" readOnly={running === 'letter'} />
               </div>
             )}
           </Step>

@@ -7,6 +7,7 @@ company, position, city, source and deadline already filled in.
   LinkedIn), with the company and status in the tooltip.
 - **Already saved?** The popup shows the status and two quick actions: *Mark as Applied* (then
   *Interview*) and *Follow up in 7 days*. No need to open the app.
+- **Cover letter on hh.kz** (see below): the popup writes a letter for the vacancy and types it into the letter field.
 - **Follow-up reminder** on the save form: tick the box to set the follow-up date a week out.
 
 ## Install (Chrome, Edge, Brave)
@@ -19,6 +20,30 @@ The popup talks to `https://internship-ipm-proj.vercel.app` by default. For a lo
 **Server** in the popup and enter `http://localhost:8080` (Docker), `http://localhost:5173`
 (`npm run dev`) or any other address of the app; the extension asks for permission once.
 The address must serve `/api` (Vercel, nginx and the Vite dev server all proxy it).
+
+## Cover letter on hh.kz
+
+On an hh.kz vacancy the popup has a *Cover letter* block:
+
+1. **Write a cover letter.** The vacancy text is read from the page and sent, with your **saved CV**, to the
+   server, which writes a short letter (120-170 words) in the language of the vacancy. Nothing is invented from
+   outside your CV, weak spots are not mentioned. Edit the draft in the popup.
+2. **Open the letter field yourself** on hh (the response window, or «Написать сопроводительное» after you
+   responded), or just click into the field.
+3. **Fill the letter field.** The text is typed into the field and the field is outlined. If the field already
+   has text it is kept until you press Fill a second time.
+4. **You send the response.** The extension never clicks «Откликнуться» or any other button and never submits
+   a form: on hh a click on «Откликнуться» can send the response at once, so that step is always yours.
+
+Your CV must be saved once: in CV Lab, paste it and press **Save the CV above as my CV** (email, phone and
+@handles are hidden before saving; **Delete it** removes it). The extension never sees the CV text: it only
+sends the vacancy text, and the server uses the saved CV. hh already has your resume, so only the letter is needed.
+Without a saved CV the popup says so and offers to open CV Lab. Each letter counts as one of the 20 daily AI requests.
+
+How the field is found (`fill.js`): the focused text box, else a text box whose placeholder, label, name or
+`data-qa` says cover letter (hh's own placeholder is «Ваше сопроводительное письмо…»), else the only text box of a
+pop-up. Two equally likely fields: it asks you to click into the right one. The value is set with the native setter
+and an `input` event, because React (which hh uses) ignores a plain `el.value = ...`.
 
 ## How it reads a page
 
@@ -63,12 +88,16 @@ npm test
 of a real hh.kz page). `popup.test.mjs` runs the popup against a fake `chrome` and server: login,
 prefilled form, save, quick actions, expired session, server errors. `background.test.mjs` runs the
 badge worker (cache refresh, several tabs at once, logged out, expired token, no addresses sent).
-`lib.test.mjs` checks the match keys against the backend's shared cases.
+`lib.test.mjs` checks the match keys against the backend's shared cases. `fill.test.mjs` runs the letter filler (React field, no clicks, existing text kept, ambiguity).
 
 ## Known limits
 
 - hh.kz sometimes geocodes a vacancy wrongly (a Dubai vacancy comes with the district "Сектор 3"). The
   location is what hh publishes; edit it in the popup if it looks off.
+- The hh.kz response window needs a login, so it could not be opened for the tests: the filler is tested on
+  pages shaped like it (hh's own placeholder strings, a React-controlled field) and on a real hh.kz vacancy page with
+  a stand-in field. If hh renames things and the field is not found, click into it and press Fill.
+- Cover letters are only offered on hh.kz vacancies for now.
 - LinkedIn changes its CSS class names often and blocks automated requests, so those selectors
   are not verified against live pages. If they stop matching, the title fallback still works.
 - Single-page sites that render the vacancy after load can be read too early. Click the icon after
