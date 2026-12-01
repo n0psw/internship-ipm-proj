@@ -9,6 +9,7 @@ import auth
 import models
 import schemas
 from database import get_db
+from job_urls import job_url_key
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
 
@@ -64,6 +65,28 @@ def list_applications(
         q = q.order_by(A.created_at.desc(), A.id.desc())
 
     return q.all()
+
+
+@router.get("/lookup", response_model=Optional[schemas.ApplicationOut])
+def lookup_by_url(
+    url: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    """The newest application whose job link points at the same vacancy as `url`, or null.
+
+    Used by the browser extension to show "already in your tracker". Compared by
+    `job_url_key`, so tracking parameters and `www.` do not matter.
+    """
+    key = job_url_key(url)
+    A = models.Application
+    rows = (
+        db.query(A)
+        .filter(A.user_id == current_user.id, A.job_url.isnot(None))
+        .order_by(A.created_at.desc(), A.id.desc())
+        .all()
+    )
+    return next((a for a in rows if job_url_key(a.job_url) == key), None)
 
 
 @router.post("", response_model=schemas.ApplicationOut, status_code=201)

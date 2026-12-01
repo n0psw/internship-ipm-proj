@@ -1,0 +1,73 @@
+:root {
+  --ink: #15171a;
+  --muted: #5b6168;
+  --rule: #d3d7da;
+  --focus: #1a4fd6;
+  --alert: #b3261e;
+  --alert-bg: #fbeeed;
+  --ok: #1e6b3a;
+  --ok-bg: #e9f5ee;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 340px;
+  margin: 0;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+main { padding: 14px 16px; }
+footer { padding: 0 16px 12px; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; }
+
+form, section { display: grid; gap: 10px; }
+[hidden] { display: none !important; }
+
+label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+input, select {
+  width: 100%;
+  padding: 7px 8px;
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: #fff;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+button {
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+button.primary { background: var(--focus); border-color: var(--focus); color: #fff; font-weight: 600; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.link { padding: 0; border: 0; background: none; color: var(--focus); font-size: 12px; }
+
+p { margin: 0; }
+#message { padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; background: var(--alert-bg); color: var(--alert); }
+#message.info { background: #eef1f4; color: var(--ink); }
+.banner { padding: 8px 10px; border-radius: 4px; background: #eef1f4; }
+.banner.ok { background: var(--ok-bg); color: var(--ok); }
+.hint { padding: 8px 10px; border-radius: 4px; background: #fff7e0; color: #6b4e00; font-size: 12px; }
+.url { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

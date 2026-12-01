@@ -1,0 +1,12 @@
+{
+  "name": "internship-tracker-extension",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "icons": "python3 scripts/make_icons.py"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

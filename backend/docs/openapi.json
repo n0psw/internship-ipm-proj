@@ -304,6 +304,62 @@
         }
       }
     },
+    "/api/applications/lookup": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Lookup By Url",
+        "description": "The newest application whose job link points at the same vacancy as `url`, or null.\n\nUsed by the browser extension to show \"already in your tracker\". Compared by\n`job_url_key`, so tracking parameters and `www.` do not matter.",
+        "operationId": "lookup_by_url_api_applications_lookup_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApplicationOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Lookup By Url Api Applications Lookup Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/applications/{app_id}": {
       "get": {
         "tags": [

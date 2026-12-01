@@ -8,6 +8,8 @@ interview dates, contacts, notes and status history.
 - **Database:** PostgreSQL 16 in Docker; SQLite for quick local runs and tests (`DATABASE_URL`)
 - **Docker:** `docker-compose.yml` runs db + backend + frontend (nginx) together
 - **Auth:** email + password (bcrypt), JWT bearer tokens
+- **Browser extension:** `extension/`, saves the vacancy on the open tab in one click
+  (hh.kz, LinkedIn, company sites). See [extension/README.md](extension/README.md).
 
 ## Run with Docker (recommended)
 
@@ -78,7 +80,8 @@ Covers registration and login, validation, per-user data isolation, status histo
 UTC timestamps, search and filters, the dashboard numbers, Alembic migrations and the
 demo seed. Tests are grouped by user story: `test_auth.py` (US-01/02),
 `test_applications.py` (US-03..07, US-09), `test_dashboard.py` (US-08/10),
-`test_infrastructure.py` (migrations, seed, CORS).
+`test_infrastructure.py` (migrations, seed, CORS), `test_job_lookup.py` (job link matching for
+the browser extension).
 
 Frontend helpers (CSV export, date handling) have plain Node tests, no extra packages:
 

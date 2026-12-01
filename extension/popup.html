@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Save job</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <strong>Internship Tracker</strong>
+    <button id="logout" class="link" type="button" hidden>Log out</button>
+  </header>
+
+  <main>
+    <p id="message" role="status" hidden></p>
+
+    <!-- Log in -->
+    <form id="login" hidden>
+      <label>Email <input name="email" type="email" autocomplete="username" required /></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+      <button class="primary" type="submit">Log in</button>
+    </form>
+
+    <!-- Already saved -->
+    <section id="saved" hidden>
+      <p class="banner"><strong>Already in your tracker</strong></p>
+      <p id="saved-info"></p>
+      <button id="open-saved" class="primary" type="button">Open tracker</button>
+    </section>
+
+    <!-- Save -->
+    <form id="save" hidden>
+      <p id="guess" class="hint" hidden>We could not read this page exactly. Check the company and position.</p>
+      <label>Company <input name="company" required maxlength="200" /></label>
+      <label>Position <input name="position" required maxlength="200" /></label>
+      <div class="row">
+        <label>Location <input name="location" maxlength="200" /></label>
+        <label>Deadline <input name="deadline" type="date" /></label>
+      </div>
+      <div class="row">
+        <label>Source <select name="source"></select></label>
+        <label>Status
+          <select name="status">
+            <option>Saved</option>
+            <option>Applied</option>
+          </select>
+        </label>
+      </div>
+      <p id="url" class="url"></p>
+      <button id="save-button" class="primary" type="submit">Save to tracker</button>
+    </form>
+
+    <!-- Saved just now -->
+    <section id="done" hidden>
+      <p class="banner ok"><strong>Saved</strong></p>
+      <button id="open-done" class="primary" type="button">Open tracker</button>
+    </section>
+  </main>
+
+  <footer>
+    <details id="server">
+      <summary>Server</summary>
+      <form id="server-form">
+        <label>App address <input name="appUrl" type="url" required placeholder="https://…" /></label>
+        <button type="submit">Save address</button>
+      </form>
+    </details>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
