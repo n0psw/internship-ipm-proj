@@ -11,7 +11,7 @@ interview dates, contacts, notes and status history.
 - **Browser extension:** `extension/`, saves the vacancy on the open tab in one click
   (hh.kz, LinkedIn, company sites), marks saved vacancies with a check on the icon. See
   [extension/README.md](extension/README.md).
-- **CV Lab:** a recruiter's view on a CV in four steps (critique or roast, rewrite, "would they invite me?",
+- **CV Lab:** a recruiter's view on a CV in four steps (critique or roast, rewrite, recruiter's first impression,
   tailor to a vacancy), powered by the ChatGPT API.
 - **Community board:** students share a vacancy from their tracker and others copy it into theirs
   in one click.
@@ -122,7 +122,7 @@ tracker** copies it as a `Saved` application, and vacancies you already track ar
 
 Page *CV Lab*: paste a CV and go through four steps. **1. Roast my CV** (an honest critique, or a roast with
 jokes, no rewriting), **2. Rewrite for recruiters** (results instead of duties; nothing is invented, where a
-number is missing you get a `[add a number]` hint), **3. Would they invite me?** (3 strengths, best role,
+number is missing you get a `[add a number]` hint), **3. Recruiter's first impression** (an AI's opinion on the CV text, not a forecast: 3 strengths, best role,
 yes or no) and **4. Tailor to a vacancy** (paste the vacancy text, optionally note the result as the CV
 version of one of your applications). The answer streams in as it is written.
 

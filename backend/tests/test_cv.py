@@ -302,5 +302,7 @@ def test_each_step_asks_for_its_own_thing():
     assert "не добавляй цифры" in rewrite and "[добавь цифру" in rewrite and "## Что изменено" in rewrite
     verdict = cv_prompts.build("verdict", CV)[0]
     assert "3 сильные стороны" in verdict and "**Скорее да**" in verdict
+    assert "Дало бы это резюме приглашение" in verdict
+    assert "не прогноз решения конкретной компании" in verdict  # an opinion on the text, not a promise
     tailor = cv_prompts.build("tailor", CV, VACANCY)[0]
     assert "20-30 секунд" in tailor and "Где остаётся разрыв" in tailor

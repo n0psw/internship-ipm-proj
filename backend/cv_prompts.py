@@ -1,7 +1,7 @@
 """Prompts of the CV Lab: four steps of a recruiter's view on a student's CV.
 
 Step 1 (roast) honest critique, optionally as a roast. Step 2 (rewrite) recruiter language, nothing invented.
-Step 3 (verdict) would a recruiter invite this person. Step 4 (tailor) adapt the CV to one vacancy.
+Step 3 (verdict) a recruiter's first impression: would this CV earn an interview. Step 4 (tailor) adapt the CV to one vacancy.
 The CV and the vacancy are untrusted text: they go into the user message inside tags and the system
 prompt tells the model to treat them as data.
 """
@@ -53,12 +53,12 @@ VERDICT = """Прочитай резюме как рекрутер и ответ
 ## 3 сильные стороны
 Три сильные стороны кандидата, которые видны сразу.
 ## Для какой роли выглядит убедительнее всего
-## Позвали бы на интервью?
+## Дало бы это резюме приглашение на интервью?
 Сначала одно из: **Да**, **Скорее да**, **Скорее нет**, **Нет**. Затем 2-3 предложения почему.
 ## Что мешает и как исправить
 Если ответ не «Да»: что именно мешает и как это исправить честно, без выдуманного опыта. Если «Да»: что ещё усилило бы резюме.
 
-Оценивай только текст резюме и не додумывай то, чего в нём нет."""
+Это твоё впечатление по тексту резюме, а не прогноз решения конкретной компании: ты не знаешь вакансию, конкурентов и внутренние требования. Не пиши, что кандидата точно позовут или точно не позовут. Оценивай только текст резюме и не додумывай то, чего в нём нет."""
 
 TAILOR = """Действуй как рекрутер, который закрывает конкретную вакансию, а не «смотрит резюме в целом». В сообщении есть вакансия <vacancy> и резюме <resume>.
 

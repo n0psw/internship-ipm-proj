@@ -152,7 +152,7 @@ export default function CvLabPage() {
           <h1>CV Lab</h1>
           <p className="muted">
             Four steps from a recruiter’s point of view: an honest critique, a rewrite in the language recruiters read,
-            a verdict, and a version tailored to one vacancy. Nothing is invented: where a number is missing, you will be asked for the real one.
+            a recruiter’s first impression, and a version tailored to one vacancy. Nothing is invented: where a number is missing, you will be asked for the real one.
           </p>
         </section>
 
@@ -230,9 +230,18 @@ export default function CvLabPage() {
             )}
           </Step>
 
-          <Step n={3} title="Would they invite me?" hint={`Three strengths, the best-fitting role and a yes or no. Uses ${results.rewrite.trim() ? 'your rewritten CV' : 'your original CV'}.`}>
-            <div className="lab-actions"><Run step="verdict" label="Get the verdict" /></div>
-            {results.verdict && <div className="lab-result" id="result-verdict"><Markdown text={results.verdict} /></div>}
+          <Step
+            n={3}
+            title="Recruiter’s first impression"
+            hint={`An AI’s opinion on the text of your CV, not a forecast and not a real recruiter’s decision. Uses ${results.rewrite.trim() ? 'your rewritten CV' : 'your original CV'}.`}
+          >
+            <div className="lab-actions"><Run step="verdict" label="Read my CV like a recruiter" /></div>
+            {results.verdict && (
+              <div className="lab-result" id="result-verdict">
+                <Markdown text={results.verdict} />
+                <p className="muted small">The AI knows nothing about any real company or hiring decision. Treat “what gets in the way” as the useful part.</p>
+              </div>
+            )}
           </Step>
 
           <Step n={4} title="Tailor to a vacancy" hint="Paste the vacancy text. Relevant experience moves up, the rest is toned down.">
