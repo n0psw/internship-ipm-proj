@@ -5,9 +5,13 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { JSDOM } from 'jsdom'
 
+import { localDatePlus } from '../lib.js'
+
 const { extractJob } = createRequire(import.meta.url)('../extract.js')
 const html = readFileSync(new URL('../popup.html', import.meta.url), 'utf8')
-const popupSource = readFileSync(new URL('../popup.js', import.meta.url), 'utf8')
+// popup.js imports ./lib.js; a data: URL has no base, so point the import at the real file.
+const libUrl = new URL('../lib.js', import.meta.url).href
+const popupSource = readFileSync(new URL('../popup.js', import.meta.url), 'utf8').replace("from './lib.js'", `from '${libUrl}'`)
 const hhPage = readFileSync(new URL('./fixtures/hh-vacancy.html', import.meta.url), 'utf8')
 const TAB_URL = 'https://almaty.hh.kz/vacancy/140006843?hhtmFrom=vacancy_search_list'
 
@@ -21,12 +25,14 @@ async function openPopup({ stored = {}, tabUrl = TAB_URL, server }) {
   const requests = []
   const store = { ...stored }
   const opened = []
+  const messages = []
 
   const pageDom = new JSDOM(hhPage, { url: tabUrl })
   globalThis.document = document
   globalThis.chrome = {
     storage: { local: { get: async () => ({ ...store }), set: async (o) => Object.assign(store, o) } },
     permissions: { contains: async () => true, request: async () => true },
+    runtime: { sendMessage: async (m) => messages.push(m) },
     tabs: { query: async () => [{ id: 1, url: tabUrl }], create: async (o) => opened.push(o.url) },
     scripting: {
       // 1st call injects extract.js, 2nd runs the function in the page
@@ -43,7 +49,7 @@ async function openPopup({ stored = {}, tabUrl = TAB_URL, server }) {
   // A data: URL is a fresh module every time (a file URL would be cached and run only once).
   await import(`data:text/javascript;charset=utf-8,${encodeURIComponent(`${popupSource}\n//run ${++run}`)}`)
   await tick()
-  return { document, requests, store, opened, visible: () => ['login', 'saved', 'save', 'done'].filter((id) => !document.getElementById(id).hidden) }
+  return { document, requests, store, opened, messages, visible: () => ['login', 'saved', 'save', 'done'].filter((id) => !document.getElementById(id).hidden) }
 }
 
 const fill = (document, values) => {
@@ -95,7 +101,7 @@ test('logged in: prefilled form from the page, sends the token, saves with the c
   const post = p.requests.find((r) => r.method === 'POST')
   assert.deepEqual(post.body, {
     company: 'KLEESOFT KZ', position: 'Стажер в отдел HR', location: 'Алматы', source: 'hh.ru',
-    status: 'Applied', deadline: null, job_url: 'https://hh.kz/vacancy/140006843',
+    status: 'Applied', deadline: null, follow_up_date: null, job_url: 'https://hh.kz/vacancy/140006843',
   })
   assert.deepEqual(p.visible(), ['done'])
 })
@@ -144,4 +150,72 @@ test('a search page on hh.kz asks for a single vacancy and calls no API', async 
   assert.deepEqual(p.visible(), [])
   assert.match(p.document.getElementById('message').textContent, /not a single vacancy/)
   assert.equal(p.requests.length, 0)
+})
+
+// ─── quick actions on an already saved vacancy ────────────────────────────────
+
+const saved = (over = {}) => ({ id: 7, company: 'KLEESOFT KZ', position: 'HR Intern', status: 'Saved', follow_up_date: null, ...over })
+const click = (document, id) => document.getElementById(id).click()
+
+test('Saved vacancy: "Mark as Applied" moves it, updates the text and tells the background worker', async () => {
+  const p = await openPopup({
+    stored: { token: 'T' },
+    server: (path, init) => (init.method === 'PATCH' ? { json: saved({ status: 'Applied' }) } : { json: saved() }),
+  })
+  const advance = p.document.getElementById('advance')
+  assert.equal(advance.hidden, false)
+  assert.equal(advance.textContent, 'Mark as Applied')
+  click(p.document, 'advance')
+  await tick()
+  const patch = p.requests.find((r) => r.method === 'PATCH')
+  assert.equal(patch.path, '/applications/7')
+  assert.deepEqual(patch.body, { status: 'Applied' })
+  assert.match(p.document.getElementById('saved-info').textContent, /Status: Applied/)
+  assert.equal(p.document.getElementById('message').textContent, 'Moved to Applied.')
+  assert.equal(p.document.getElementById('advance').textContent, 'Mark as Interview')
+  assert.deepEqual(p.messages, [{ type: 'refresh' }])
+})
+
+test('Interview and later: no further "advance" button', async () => {
+  for (const status of ['Interview', 'Offer', 'Rejected']) {
+    const p = await openPopup({ stored: { token: 'T' }, server: () => ({ json: saved({ status }) }) })
+    assert.equal(p.document.getElementById('advance').hidden, true, status)
+  }
+})
+
+test('"Follow up in 7 days" sets the date a week from today and shows it', async () => {
+  const p = await openPopup({
+    stored: { token: 'T' },
+    server: (path, init) => (init.method === 'PATCH' ? { json: saved({ follow_up_date: init.body && JSON.parse(init.body).follow_up_date }) } : { json: saved() }),
+  })
+  click(p.document, 'follow-up')
+  await tick()
+  const expected = localDatePlus(7)
+  assert.deepEqual(p.requests.find((r) => r.method === 'PATCH').body, { follow_up_date: expected })
+  assert.equal(p.document.getElementById('message').textContent, `We will remind you on ${expected}.`)
+  assert.match(p.document.getElementById('saved-info').textContent, new RegExp(`Follow-up: ${expected}`))
+})
+
+test('a failed quick action shows the server message and keeps the old state', async () => {
+  const p = await openPopup({
+    stored: { token: 'T' },
+    server: (path, init) => (init.method === 'PATCH' ? { status: 500, json: { detail: 'Server error' } } : { json: saved() }),
+  })
+  click(p.document, 'advance')
+  await tick()
+  assert.equal(p.document.getElementById('message').textContent, 'Server error')
+  assert.match(p.document.getElementById('saved-info').textContent, /Status: Saved/)
+  assert.deepEqual(p.messages, [])
+})
+
+test('the follow-up checkbox on the save form sets the reminder date', async () => {
+  const p = await openPopup({
+    stored: { token: 'T' },
+    server: (path, init) => (init.method === 'POST' ? { status: 201, json: { id: 1 } } : { json: null }),
+  })
+  p.document.querySelector('[name="followup"]').checked = true
+  submit(p.document, 'save')
+  await tick()
+  assert.equal(p.requests.find((r) => r.method === 'POST').body.follow_up_date, localDatePlus(7))
+  assert.deepEqual(p.messages, [{ type: 'refresh' }])
 })

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 // Fixed zone (UTC+5, no DST) so results do not depend on the machine running the tests.
 process.env.TZ = 'Asia/Almaty'
-const { parseDay, todayISO, isPastDay, formatDay, formatDateTime, toLocalInput, fromLocalInput } = await import(
+const { parseDay, todayISO, isPastDay, formatDay, formatDateTime, toLocalInput, fromLocalInput, timeAgo } = await import(
   '../src/utils/dates.js'
 )
 
@@ -51,4 +51,15 @@ test('datetime-local input round-trips through UTC', () => {
   assert.equal(fromLocalInput('2026-10-22T15:00'), '2026-10-22T10:00:00.000Z')
   assert.equal(toLocalInput(null), '')
   assert.equal(fromLocalInput(''), null)
+})
+
+test('timeAgo counts calendar days in the viewer zone', () => {
+  const now = new Date('2026-12-10T10:00:00Z') // 15:00 in Almaty
+  assert.equal(timeAgo('2026-12-10T01:00:00Z', now), 'today')
+  assert.equal(timeAgo('2026-12-09T23:00:00Z', now), 'today') // 04:00 on the 10th in Almaty
+  assert.equal(timeAgo('2026-12-09T10:00:00Z', now), 'yesterday')
+  assert.equal(timeAgo('2026-12-05T10:00:00Z', now), '5 days ago')
+  assert.equal(timeAgo('2026-11-01T10:00:00Z', now), '1 Nov')
+  assert.equal(timeAgo('2025-11-01T10:00:00Z', now), '1 Nov 2025')
+  assert.equal(timeAgo(null, now), '')
 })

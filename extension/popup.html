@@ -26,6 +26,10 @@
     <section id="saved" hidden>
       <p class="banner"><strong>Already in your tracker</strong></p>
       <p id="saved-info"></p>
+      <div class="actions">
+        <button id="advance" type="button" hidden></button>
+        <button id="follow-up" type="button">Follow up in 7 days</button>
+      </div>
       <button id="open-saved" class="primary" type="button">Open tracker</button>
     </section>
 
@@ -47,6 +51,7 @@
           </select>
         </label>
       </div>
+      <label class="check"><input name="followup" type="checkbox" /> Remind me to follow up in 7 days</label>
       <p id="url" class="url"></p>
       <button id="save-button" class="primary" type="submit">Save to tracker</button>
     </form>

@@ -182,6 +182,44 @@ class StatusHistoryOut(BaseModel):
     changed_at: UTCDateTime
 
 
+class SavedJobOut(BaseModel):
+    """What the browser extension keeps locally to mark vacancies that are already saved."""
+
+    id: int
+    key: str
+    company: str
+    position: str
+    status: str
+
+
+# ─── Community board ──────────────────────────────────────────────────────────
+
+class BoardShare(BaseModel):
+    application_id: int
+    comment: _optional_text(500) = None
+
+    @field_validator("comment")
+    @classmethod
+    def blank_to_none(cls, v):
+        return v or None
+
+
+class BoardPostOut(BaseModel):
+    id: int
+    company: str
+    position: str
+    location: Optional[str]
+    source: Optional[str]
+    job_url: str
+    deadline: Optional[date]
+    comment: Optional[str]
+    created_at: UTCDateTime
+    saves: int  # how many students copied it into their tracker
+    saved: bool  # already in the viewer's tracker
+    mine: bool  # shared by the viewer (can be withdrawn)
+    reported: bool  # the viewer already reported it
+
+
 # ─── Dashboard ────────────────────────────────────────────────────────────────
 
 class UpcomingItem(BaseModel):

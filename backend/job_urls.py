@@ -5,7 +5,7 @@ differ in tracking parameters, `www.`, trailing slashes, city subdomains (almaty
 and LinkedIn's slug / `currentJobId` forms. All of those collapse to one key.
 """
 import re
-from urllib.parse import parse_qsl, urlencode, urlparse
+from urllib.parse import parse_qsl, unquote, urlencode, urlparse
 
 # Parameters that only say where the visitor came from, never which page it is.
 TRACKING_PARAMS = {
@@ -27,7 +27,7 @@ def job_url_key(url: str) -> str:
         host = (parsed.hostname or "").lower().removeprefix("www.")
     except ValueError:  # e.g. "http://[bad"
         return url.lower()
-    path = parsed.path.rstrip("/")
+    path = unquote(parsed.path).rstrip("/")  # a pasted Cyrillic path and the browser's %D0... form are one page
     params = parse_qsl(parsed.query, keep_blank_values=True)
 
     if _HH_HOST.search(host) and (m := _HH_VACANCY.match(path)):

@@ -138,6 +138,17 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); out
 
 .page { max-width: 1480px; margin: 0 auto; padding: 24px var(--gutter) 64px; }
 
+/* ── Navigation ──────────────────────────────────────── */
+
+.topbar-left { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; padding: 8px 0; }
+.topnav { display: flex; gap: 4px; }
+.topnav a {
+  padding: 6px 10px; text-decoration: none; color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.topnav a:hover { color: var(--ink); }
+.topnav a.active { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
+
 /* ── Overview ────────────────────────────────────────── */
 
 .overview {
@@ -255,7 +266,31 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); out
   .overview { grid-template-columns: 1fr; gap: 24px; }
 }
 
+/* ── Community board ─────────────────────────────────── */
+
+.board-intro { border-top: 2px solid var(--ink); padding-top: 16px; margin-bottom: 20px; max-width: 640px; }
+.board-intro h1 { font-size: 1.571rem; line-height: 1.2; margin-bottom: 4px; }
+.board-filters { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 20px; max-width: 760px; }
+.notice-info { border-left-color: var(--offer); background: #eaf4ee; }
+
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.post { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.post-facts { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.post-facts > div { display: flex; justify-content: space-between; gap: 8px; font-size: 0.857rem; }
+.post-facts dt { color: var(--muted); }
+.post-facts .is-alert { color: var(--alert); font-weight: 500; }
+.post-facts .is-alert dt { color: var(--alert); }
+.post-comment { font-size: 0.929rem; padding: 8px 10px; background: var(--well); border-left: 3px solid var(--rule-strong); white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--rule); }
+.saved-flag { font-size: 0.929rem; font-weight: 500; color: var(--offer); }
+.posts-more { margin-top: 20px; }
+
+.share-form { display: flex; flex-direction: column; gap: 10px; }
+.share-actions { display: flex; gap: 8px; }
+
 @media (max-width: 640px) {
+  .board-filters { grid-template-columns: 1fr 1fr; }
+  .topbar-left { gap: 12px; }
   :root { --gutter: 16px; }
   .topbar-user { display: none; }
   .filters { grid-template-columns: 1fr 1fr; }

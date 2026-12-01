@@ -67,6 +67,29 @@ def list_applications(
     return q.all()
 
 
+@router.get("/keys", response_model=list[schemas.SavedJobOut])
+def saved_job_keys(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    """The job links the user has saved, with their match keys.
+
+    The browser extension keeps this list locally and compares it with the tab, so the
+    pages a person visits never have to be sent to the server.
+    """
+    A = models.Application
+    rows = (
+        db.query(A)
+        .filter(A.user_id == current_user.id, A.job_url.isnot(None))
+        .order_by(A.created_at.asc(), A.id.asc())  # the newest wins when keys repeat
+        .all()
+    )
+    return [
+        {"id": a.id, "key": job_url_key(a.job_url), "company": a.company, "position": a.position, "status": a.status}
+        for a in rows
+    ]
+
+
 @router.get("/lookup", response_model=Optional[schemas.ApplicationOut])
 def lookup_by_url(
     url: str,

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import CORS_ORIGINS
-from routers import applications, auth, dashboard
+from routers import applications, auth, board, dashboard
 
 # The schema is managed by Alembic:  alembic upgrade head
 
@@ -24,6 +24,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(applications.router)
 app.include_router(dashboard.router)
+app.include_router(board.router)
 
 
 @app.get("/")

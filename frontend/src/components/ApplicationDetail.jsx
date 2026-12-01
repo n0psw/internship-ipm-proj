@@ -21,6 +21,9 @@ export default function ApplicationDetail({ app, onClose, onChanged, onDeleted }
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
+  const [sharing, setSharing] = useState(false)
+  const [comment, setComment] = useState('')
+  const [shared, setShared] = useState(false)
 
   const loadHistory = useCallback(async () => {
     try {
@@ -60,6 +63,20 @@ export default function ApplicationDetail({ app, onClose, onChanged, onDeleted }
       setError(errorMessage(err, 'Could not delete'))
       setBusy(false)
       setConfirmDelete(false)
+    }
+  }
+
+  const handleShare = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await api.post('/board', { application_id: app.id, comment })
+      setShared(true)
+      setSharing(false)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not share'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -131,6 +148,32 @@ export default function ApplicationDetail({ app, onClose, onChanged, onDeleted }
           </Fact>
           <Fact label="Notes">{app.notes && <span className="notes">{app.notes}</span>}</Fact>
         </dl>
+
+        <section className="share" aria-label="Community board">
+          <h3 className="section-label">Community board</h3>
+          {shared ? (
+            <p role="status">Shared. Other students can now find this vacancy on the board.</p>
+          ) : !app.job_url ? (
+            <p className="muted small">Add a job link to this application to share it with other students.</p>
+          ) : sharing ? (
+            <div className="share-form">
+              <div className="field">
+                <label htmlFor="share-comment">Add a tip (optional)</label>
+                <textarea id="share-comment" rows={2} maxLength={500} value={comment} placeholder="For example: open to first-year students"
+                  onChange={(e) => setComment(e.target.value)} />
+              </div>
+              <p className="hint">
+                Shares the company, position, location, link and deadline, anonymously. Your notes, contacts, CV and status stay private.
+              </p>
+              <div className="share-actions">
+                <button id="btn-share-confirm" className="btn btn-primary" onClick={handleShare} disabled={busy}>Share</button>
+                <button className="btn" onClick={() => setSharing(false)} disabled={busy}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <button id="btn-share" className="btn" onClick={() => setSharing(true)} disabled={busy}>Share to board</button>
+          )}
+        </section>
 
         <section>
           <h3 className="section-label">History</h3>

@@ -1,8 +1,13 @@
 # Browser extension: Save job
 
 One click on a vacancy page (hh.kz, LinkedIn, a company site) adds it to the tracker with the
-company, position, city, source and deadline already filled in. If the vacancy is already in the
-tracker, the popup says so and shows its status instead.
+company, position, city, source and deadline already filled in.
+
+- **Green check on the icon** when the open vacancy is already in your tracker (on hh.kz, hh.ru and
+  LinkedIn), with the company and status in the tooltip.
+- **Already saved?** The popup shows the status and two quick actions: *Mark as Applied* (then
+  *Interview*) and *Follow up in 7 days*. No need to open the app.
+- **Follow-up reminder** on the save form: tick the box to set the follow-up date a week out.
 
 ## Install (Chrome, Edge, Brave)
 
@@ -35,8 +40,16 @@ The saved link is the vacancy itself, without search or campaign parameters. The
 links with the same rules (`backend/job_urls.py`: `GET /api/applications/lookup?url=`), so
 `almaty.hh.kz/vacancy/1?query=intern` and `hh.kz/vacancy/1` count as the same vacancy.
 
-Permissions: `activeTab` + `scripting` (read the tab you click on, nothing else), `storage`
-(token and server address), host access to the tracker server only.
+**The badge and your privacy.** The background worker downloads your saved job links once (as match
+keys, `GET /api/applications/keys`, refreshed every 5 minutes and after each change) and compares
+the open tab with that list on your machine. The addresses of the pages you visit are never sent to
+the server. `extension/lib.js` holds the same matching rules as `backend/job_urls.py`; both run
+against `backend/tests/job_url_cases.json`, so they cannot drift apart unnoticed.
+
+Permissions: `activeTab` + `scripting` (read the tab you click on), `storage` (token, server address,
+the saved-links list), host access to the tracker server, and to **hh.kz, hh.ru and linkedin.com**
+so the worker can see the address of those tabs for the badge. Other sites get no badge, only the
+popup.
 
 ## Tests
 
@@ -48,7 +61,9 @@ npm test
 
 `extract.test.mjs` runs the parser on fixtures (`test/fixtures/hh-vacancy.html` is a trimmed copy
 of a real hh.kz page). `popup.test.mjs` runs the popup against a fake `chrome` and server: login,
-prefilled form, save, "already saved", expired session, server errors.
+prefilled form, save, quick actions, expired session, server errors. `background.test.mjs` runs the
+badge worker (cache refresh, several tabs at once, logged out, expired token, no addresses sent).
+`lib.test.mjs` checks the match keys against the backend's shared cases.
 
 ## Known limits
 
@@ -58,5 +73,5 @@ prefilled form, save, "already saved", expired session, server errors.
   are not verified against live pages. If they stop matching, the title fallback still works.
 - Single-page sites that render the vacancy after load can be read too early. Click the icon after
   the page has finished loading.
-- The icon does not yet show on the toolbar whether the open page is already saved. That needs a
-  background worker.
+- The badge works on hh.kz, hh.ru and LinkedIn only. On a company site, open the popup to see
+  whether the vacancy is saved.

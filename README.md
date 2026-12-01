@@ -9,7 +9,10 @@ interview dates, contacts, notes and status history.
 - **Docker:** `docker-compose.yml` runs db + backend + frontend (nginx) together
 - **Auth:** email + password (bcrypt), JWT bearer tokens
 - **Browser extension:** `extension/`, saves the vacancy on the open tab in one click
-  (hh.kz, LinkedIn, company sites). See [extension/README.md](extension/README.md).
+  (hh.kz, LinkedIn, company sites), marks saved vacancies with a check on the icon. See
+  [extension/README.md](extension/README.md).
+- **Community board:** students share a vacancy from their tracker and others copy it into theirs
+  in one click.
 
 ## Run with Docker (recommended)
 
@@ -80,8 +83,8 @@ Covers registration and login, validation, per-user data isolation, status histo
 UTC timestamps, search and filters, the dashboard numbers, Alembic migrations and the
 demo seed. Tests are grouped by user story: `test_auth.py` (US-01/02),
 `test_applications.py` (US-03..07, US-09), `test_dashboard.py` (US-08/10),
-`test_infrastructure.py` (migrations, seed, CORS), `test_job_lookup.py` (job link matching for
-the browser extension).
+`test_infrastructure.py` (migrations, seed, CORS), `test_job_lookup.py` (job link matching and the
+saved-links list for the browser extension), `test_board.py` (community board).
 
 Frontend helpers (CSV export, date handling) have plain Node tests, no extra packages:
 
@@ -96,6 +99,22 @@ http://localhost:8000/openapi.json. Regenerate the file after changing the API:
 ```bash
 python -c "import json; from main import app; json.dump(app.openapi(), open('docs/openapi.json','w'), indent=2)"
 ```
+
+## Community board
+
+Open an application that has a job link and press **Share to board** (optionally with a tip). The
+page *Community board* lists what others shared, with search and a location filter; **Save to my
+tracker** copies it as a `Saved` application, and vacancies you already track are marked.
+
+- Only the company, position, location, link, deadline and your tip are shared. Notes, contacts,
+  CV version and status stay private, and posts are anonymous (the sharer is stored for moderation
+  but never sent to other users).
+- One post per vacancy: the same link, even with tracking parameters or from another hh.kz
+  subdomain, cannot be posted twice.
+- Moderation: three reports from different students hide a post; you can withdraw your own. At most
+  10 shares per student per day.
+- API: `GET/POST /api/board`, `DELETE /api/board/{id}`, `POST /api/board/{id}/save`,
+  `POST /api/board/{id}/report` (tables are created by migration `0003`).
 
 ## Configuration
 

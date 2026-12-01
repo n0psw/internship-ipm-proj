@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -61,3 +61,49 @@ class StatusHistory(Base):
     changed_at = Column(DateTime(timezone=True), server_default=func.now())
 
     application = relationship("Application", back_populates="history")
+
+
+class BoardPost(Base):
+    """A vacancy a student shared with everyone. Copies only the public facts of an application:
+    never notes, contacts, CV version or status. The sharer is stored for moderation but not shown."""
+
+    __tablename__ = "board_posts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    company = Column(String(200), nullable=False)
+    position = Column(String(200), nullable=False)
+    location = Column(String(200), nullable=True)
+    source = Column(String(100), nullable=True)
+    job_url = Column(String(500), nullable=False)
+    job_key = Column(String(600), nullable=False, unique=True, index=True)  # one post per vacancy
+    deadline = Column(Date, nullable=True)
+    comment = Column(String(500), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    saves = relationship("BoardSave", cascade="all, delete-orphan")
+    reports = relationship("BoardReport", cascade="all, delete-orphan")
+
+
+class BoardSave(Base):
+    """Someone copied the post into their own tracker."""
+
+    __tablename__ = "board_saves"
+    __table_args__ = (UniqueConstraint("post_id", "user_id", name="uq_board_saves_post_user"),)
+
+    id = Column(Integer, primary_key=True)
+    post_id = Column(Integer, ForeignKey("board_posts.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class BoardReport(Base):
+    """Someone flagged the post (spam, dead link). Enough distinct reports hide it."""
+
+    __tablename__ = "board_reports"
+    __table_args__ = (UniqueConstraint("post_id", "user_id", name="uq_board_reports_post_user"),)
+
+    id = Column(Integer, primary_key=True)
+    post_id = Column(Integer, ForeignKey("board_posts.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

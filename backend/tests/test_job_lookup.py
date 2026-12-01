@@ -81,3 +81,37 @@ def test_lookup_requires_login_and_a_url(client, auth_headers):
 def test_lookup_does_not_shadow_get_by_id(client, auth_headers, make_app):
     saved = make_app()
     assert client.get(f"/api/applications/{saved['id']}", headers=auth_headers).json()["id"] == saved["id"]
+
+
+# ─── GET /api/applications/keys (the extension's local copy) ──────────────────
+
+def test_keys_lists_saved_links_with_their_match_keys(client, auth_headers, make_app):
+    make_app()  # no link: not listed
+    a = make_app(company="KLEESOFT", position="HR Intern", job_url="https://almaty.hh.kz/vacancy/140006843?query=x", status="Applied")
+    r = client.get("/api/applications/keys", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json() == [{"id": a["id"], "key": "hh:140006843", "company": "KLEESOFT", "position": "HR Intern", "status": "Applied"}]
+
+
+def test_keys_are_private_and_need_login(client, auth_headers, other_headers, make_app):
+    make_app(headers=other_headers, job_url="https://hh.kz/vacancy/1")
+    assert client.get("/api/applications/keys", headers=auth_headers).json() == []
+    assert client.get("/api/applications/keys").status_code == 401
+
+
+def test_job_url_key_matches_the_shared_cases():
+    """tests/job_url_cases.json is also run by the browser extension against its own copy of the
+    rules (extension/lib.js). If you change job_url_key, change both and regenerate the file."""
+    import json
+    from pathlib import Path
+
+    cases = json.loads((Path(__file__).parent / "job_url_cases.json").read_text())
+    assert len(cases) >= 25
+    for case in cases:
+        assert job_url_key(case["url"]) == case["key"], case["url"]
+
+
+def test_percent_encoded_and_raw_paths_are_the_same_page():
+    assert job_url_key("https://example.com/вакансия/стажёр") == job_url_key(
+        "https://example.com/%D0%B2%D0%B0%D0%BA%D0%B0%D0%BD%D1%81%D0%B8%D1%8F/%D1%81%D1%82%D0%B0%D0%B6%D1%91%D1%80"
+    )

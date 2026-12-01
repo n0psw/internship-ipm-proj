@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
+import useDebounced from '../hooks/useDebounced'
 import { STATUSES } from '../constants'
 import { downloadCsv } from '../utils/csv'
 import { todayISO } from '../utils/dates'
@@ -18,15 +19,6 @@ const DEFAULT_FILTERS = {
   deadlineFrom: '',
   deadlineTo: '',
   sort: 'created_at',
-}
-
-function useDebounced(value, delay = 300) {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(t)
-  }, [value, delay])
-  return debounced
 }
 
 export default function DashboardPage() {

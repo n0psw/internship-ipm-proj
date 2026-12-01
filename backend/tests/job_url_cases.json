@@ -1,0 +1,126 @@
+[
+ {
+  "url": "https://hh.kz/vacancy/140006843",
+  "key": "hh:140006843"
+ },
+ {
+  "url": "https://almaty.hh.kz/vacancy/140006843?hhtmFrom=vacancy_search_list&query=intern",
+  "key": "hh:140006843"
+ },
+ {
+  "url": "https://hh.ru/vacancy/1/",
+  "key": "hh:1"
+ },
+ {
+  "url": "https://www.hh.kz/vacancy/7?from=x",
+  "key": "hh:7"
+ },
+ {
+  "url": "https://hh.kz/search/vacancy?text=intern",
+  "key": "hh.kz/search/vacancy?text=intern"
+ },
+ {
+  "url": "https://hh.kz/",
+  "key": "hh.kz"
+ },
+ {
+  "url": "https://www.linkedin.com/jobs/view/4454002651/",
+  "key": "linkedin:4454002651"
+ },
+ {
+  "url": "https://kz.linkedin.com/jobs/view/client-services-intern-at-visa-4454002651?trk=public_jobs",
+  "key": "linkedin:4454002651"
+ },
+ {
+  "url": "https://www.linkedin.com/jobs/search/?currentJobId=4454002651&keywords=intern",
+  "key": "linkedin:4454002651"
+ },
+ {
+  "url": "https://www.linkedin.com/jobs/search/?keywords=intern",
+  "key": "linkedin.com/jobs/search?keywords=intern"
+ },
+ {
+  "url": "https://www.linkedin.com/feed/",
+  "key": "linkedin.com/feed"
+ },
+ {
+  "url": "https://kaspi.kz/careers/backend",
+  "key": "kaspi.kz/careers/backend"
+ },
+ {
+  "url": "https://www.kaspi.kz/careers/backend/?utm_source=tg&utm_medium=post#apply",
+  "key": "kaspi.kz/careers/backend"
+ },
+ {
+  "url": "kaspi.kz/careers/backend",
+  "key": "kaspi.kz/careers/backend"
+ },
+ {
+  "url": "http://kaspi.kz/careers/backend",
+  "key": "kaspi.kz/careers/backend"
+ },
+ {
+  "url": "https://KASPI.kz/Careers/Backend",
+  "key": "kaspi.kz/Careers/Backend"
+ },
+ {
+  "url": "https://jobs.example.com/p?id=7&b=2",
+  "key": "jobs.example.com/p?b=2&id=7"
+ },
+ {
+  "url": "https://jobs.example.com/p?b=2&id=7&utm_campaign=x",
+  "key": "jobs.example.com/p?b=2&id=7"
+ },
+ {
+  "url": "https://jobs.example.com/p?id=7&id=8",
+  "key": "jobs.example.com/p?id=7&id=8"
+ },
+ {
+  "url": "https://jobs.example.com/p?q=a b&z=1",
+  "key": "jobs.example.com/p?q=a+b&z=1"
+ },
+ {
+  "url": "https://jobs.example.com/p?q=a+b&z=1",
+  "key": "jobs.example.com/p?q=a+b&z=1"
+ },
+ {
+  "url": "https://jobs.example.com/p?flag&x=1",
+  "key": "jobs.example.com/p?flag=&x=1"
+ },
+ {
+  "url": "https://jobs.example.com/p?t=~!*'()&u=%D1%81",
+  "key": "jobs.example.com/p?t=~%21%2A%27%28%29&u=%D1%81"
+ },
+ {
+  "url": "https://example.com/вакансия/стажёр",
+  "key": "example.com/вакансия/стажёр"
+ },
+ {
+  "url": "https://example.com/%D0%B2%D0%B0%D0%BA%D0%B0%D0%BD%D1%81%D0%B8%D1%8F/%D1%81%D1%82%D0%B0%D0%B6%D1%91%D1%80",
+  "key": "example.com/вакансия/стажёр"
+ },
+ {
+  "url": "https://jobs.lever.co/acme/123?lever-source=Telegram",
+  "key": "jobs.lever.co/acme/123"
+ },
+ {
+  "url": "https://boards.greenhouse.io/acme/jobs/55?gh_src=abc",
+  "key": "boards.greenhouse.io/acme/jobs/55"
+ },
+ {
+  "url": "https://example.com:8443/jobs/1/",
+  "key": "example.com/jobs/1"
+ },
+ {
+  "url": "https://example.com",
+  "key": "example.com"
+ },
+ {
+  "url": "https://example.com/?ref=x&source=y",
+  "key": "example.com"
+ },
+ {
+  "url": "   https://kaspi.kz/careers/backend  ",
+  "key": "kaspi.kz/careers/backend"
+ }
+]

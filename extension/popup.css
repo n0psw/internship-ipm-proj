@@ -71,3 +71,7 @@ p { margin: 0; }
 .banner.ok { background: var(--ok-bg); color: var(--ok); }
 .hint { padding: 8px 10px; border-radius: 4px; background: #fff7e0; color: #6b4e00; font-size: 12px; }
 .url { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
+label.check input { width: auto; }

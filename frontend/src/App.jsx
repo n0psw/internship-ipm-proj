@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
+import BoardPage from './pages/BoardPage'
 
 function PrivateRoute({ children }) {
   const { user } = useAuth()
@@ -23,6 +24,9 @@ export default function App() {
           } />
           <Route path="/dashboard" element={
             <PrivateRoute><DashboardPage /></PrivateRoute>
+          } />
+          <Route path="/board" element={
+            <PrivateRoute><BoardPage /></PrivateRoute>
           } />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

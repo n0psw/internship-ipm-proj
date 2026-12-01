@@ -1,73 +1,24 @@
-// The toolbar popup: log in once, then one click saves the job on the open tab.
+import { ApiError, DEFAULT_APP_URL, apiFetch, loadSession, localDatePlus } from './lib.js'
 
-const DEFAULT_APP_URL = 'https://internship-ipm-proj.vercel.app'
 const SOURCES = ['hh.ru', 'LinkedIn', 'Telegram', 'Company website', 'University', 'Referral', 'Other']
-const REQUEST_TIMEOUT_MS = 60_000 // a free-tier backend can take a while to wake up
+const NEXT_STATUS = { Saved: 'Applied', Applied: 'Interview' } // the one step the popup offers
+const FOLLOW_UP_DAYS = 7
 
 const $ = (id) => document.getElementById(id)
 const views = ['login', 'saved', 'save', 'done'].map((id) => $(id))
 
 let session = { appUrl: DEFAULT_APP_URL, token: '', user: null }
+let current = null // the saved application shown in the "already saved" view
 
-// ─── Storage and API ────────────────────────────────────────────────────────
-
-async function loadSession() {
-  const stored = await chrome.storage.local.get(['appUrl', 'token', 'user'])
-  session = { appUrl: stored.appUrl || DEFAULT_APP_URL, token: stored.token || '', user: stored.user || null }
-}
+const api = (path, options) => apiFetch(session, path, options)
 
 const saveSession = (patch) => {
   session = { ...session, ...patch }
   return chrome.storage.local.set(session)
 }
 
-class ApiError extends Error {
-  constructor(message, status) {
-    super(message)
-    this.status = status
-  }
-}
-
-// FastAPI sends `detail` as a string, or as a list of {loc, msg} for validation errors.
-function detailMessage(detail) {
-  if (typeof detail === 'string') return detail
-  if (Array.isArray(detail) && detail.length) {
-    return detail
-      .map((d) => {
-        const field = d.loc?.[d.loc.length - 1]
-        const msg = String(d.msg || '').replace(/^Value error, /, '')
-        return field && field !== 'body' ? `${String(field).replace(/_/g, ' ')}: ${msg}` : msg
-      })
-      .join('. ')
-  }
-  return ''
-}
-
-async function api(path, { method = 'GET', body } = {}) {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-  let res
-  try {
-    res = await fetch(`${session.appUrl}/api${path}`, {
-      method,
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    })
-  } catch {
-    throw new ApiError(`Cannot reach ${session.appUrl}. If the server was asleep, try again in a minute.`)
-  } finally {
-    clearTimeout(timer)
-  }
-  const data = await res.json().catch(() => null)
-  if (!res.ok) {
-    throw new ApiError(detailMessage(data?.detail) || `Server error (${res.status})`, res.status)
-  }
-  return data
-}
+// The toolbar badge follows what is saved. The background worker refreshes its copy when told.
+const tellBackground = () => chrome.runtime?.sendMessage?.({ type: 'refresh' })?.catch?.(() => {})
 
 // The popup can only call servers it has been granted access to.
 async function ensureAccess(appUrl) {
@@ -177,6 +128,7 @@ function fillSaveForm(job, tab) {
   )
   form.elements.source.value = job?.source || 'Other'
   form.elements.status.value = 'Saved'
+  form.elements.followup.checked = false
   $('guess').hidden = Boolean(job?.confident)
   const url = job?.job_url || tab.url
   $('url').textContent = url
@@ -185,7 +137,7 @@ function fillSaveForm(job, tab) {
 }
 
 async function start() {
-  await loadSession()
+  session = await loadSession()
   serverForm.elements.appUrl.value = session.appUrl
   if (!session.token) return show($('login'))
 
@@ -199,7 +151,8 @@ async function start() {
   try {
     const existing = await api(`/applications/lookup?url=${encodeURIComponent(job?.job_url || tab.url)}`)
     if (existing) {
-      $('saved-info').textContent = `${existing.company}, ${existing.position}. Status: ${existing.status}.`
+      current = existing
+      renderSaved()
       say('')
       return show($('saved'))
     }
@@ -212,6 +165,39 @@ async function start() {
   fillSaveForm(job, tab)
   show($('save'))
 }
+
+// ─── Already saved: quick actions ───────────────────────────────────────────
+
+function renderSaved() {
+  const day = current.follow_up_date ? ` Follow-up: ${current.follow_up_date}.` : ''
+  $('saved-info').textContent = `${current.company}, ${current.position}. Status: ${current.status}.${day}`
+  const next = NEXT_STATUS[current.status]
+  $('advance').hidden = !next
+  if (next) $('advance').textContent = `Mark as ${next}`
+}
+
+async function quickAction(button, body, done) {
+  say('')
+  button.disabled = true
+  try {
+    current = await api(`/applications/${current.id}`, { method: 'PATCH', body })
+    renderSaved()
+    say(done(current), 'info')
+    tellBackground()
+  } catch (err) {
+    if (err.status === 401) return expire()
+    say(err.message)
+  } finally {
+    button.disabled = false
+  }
+}
+
+$('advance').addEventListener('click', (e) =>
+  quickAction(e.currentTarget, { status: NEXT_STATUS[current.status] }, (app) => `Moved to ${app.status}.`),
+)
+$('follow-up').addEventListener('click', (e) =>
+  quickAction(e.currentTarget, { follow_up_date: localDatePlus(FOLLOW_UP_DAYS) }, (app) => `We will remind you on ${app.follow_up_date}.`),
+)
 
 // ─── Save ───────────────────────────────────────────────────────────────────
 
@@ -232,9 +218,11 @@ $('save').addEventListener('submit', async (e) => {
         source: f.source.value,
         status: f.status.value,
         deadline: f.deadline.value || null,
+        follow_up_date: f.followup.checked ? localDatePlus(FOLLOW_UP_DAYS) : null,
         job_url: form.dataset.url,
       },
     })
+    tellBackground()
     show($('done'))
   } catch (err) {
     if (err.status === 401) return expire()
