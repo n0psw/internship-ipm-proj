@@ -288,6 +288,36 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); out
 .share-form { display: flex; flex-direction: column; gap: 10px; }
 .share-actions { display: flex; gap: 8px; }
 
+/* ── CV Lab ──────────────────────────────────────────── */
+
+.lab-privacy { max-width: 760px; margin-bottom: 16px; }
+.lab-cv { max-width: 760px; margin-bottom: 24px; }
+.lab-cv textarea { min-height: 220px; }
+.lab-cv-foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+.lab-over { color: var(--alert); font-weight: 500; }
+label.check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.929rem; }
+label.check input { width: auto; height: auto; }
+
+.lab-steps { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.lab-step { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); }
+.lab-step > header { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+.lab-step h3 { font-size: 1rem; line-height: 1.3; }
+.lab-step-n { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--ink); font-family: var(--mono); font-size: 0.857rem; }
+.lab-step-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.lab-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lab-result { border-top: 1px solid var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.lab-result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lab-result textarea { min-height: 260px; }
+.lab-notes { border-left: 3px solid var(--rule-strong); padding-left: 12px; }
+
+.md h4 { font-size: 0.786rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 6px; }
+.md h4:first-child, .md h5:first-child { margin-top: 0; }
+.md h5 { font-size: 0.929rem; margin: 10px 0 4px; }
+.md p { margin: 0 0 8px; overflow-wrap: anywhere; white-space: pre-line; }
+.md ul, .md ol { margin: 0 0 8px 20px; }
+.md li { margin-bottom: 3px; overflow-wrap: anywhere; }
+.md hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
+
 @media (max-width: 640px) {
   .board-filters { grid-template-columns: 1fr 1fr; }
   .topbar-left { gap: 12px; }

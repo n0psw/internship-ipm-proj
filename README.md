@@ -11,6 +11,8 @@ interview dates, contacts, notes and status history.
 - **Browser extension:** `extension/`, saves the vacancy on the open tab in one click
   (hh.kz, LinkedIn, company sites), marks saved vacancies with a check on the icon. See
   [extension/README.md](extension/README.md).
+- **CV Lab:** a recruiter's view on a CV in four steps (critique or roast, rewrite, "would they invite me?",
+  tailor to a vacancy), powered by the ChatGPT API.
 - **Community board:** students share a vacancy from their tracker and others copy it into theirs
   in one click.
 
@@ -84,7 +86,7 @@ UTC timestamps, search and filters, the dashboard numbers, Alembic migrations an
 demo seed. Tests are grouped by user story: `test_auth.py` (US-01/02),
 `test_applications.py` (US-03..07, US-09), `test_dashboard.py` (US-08/10),
 `test_infrastructure.py` (migrations, seed, CORS), `test_job_lookup.py` (job link matching and the
-saved-links list for the browser extension), `test_board.py` (community board).
+saved-links list for the browser extension), `test_board.py` (community board), `test_cv.py` and `test_ai_sdk.py` (CV Lab).
 
 Frontend helpers (CSV export, date handling) have plain Node tests, no extra packages:
 
@@ -116,12 +118,40 @@ tracker** copies it as a `Saved` application, and vacancies you already track ar
 - API: `GET/POST /api/board`, `DELETE /api/board/{id}`, `POST /api/board/{id}/save`,
   `POST /api/board/{id}/report` (tables are created by migration `0003`).
 
+## CV Lab (ChatGPT API)
+
+Page *CV Lab*: paste a CV and go through four steps. **1. Roast my CV** (an honest critique, or a roast with
+jokes, no rewriting), **2. Rewrite for recruiters** (results instead of duties; nothing is invented, where a
+number is missing you get a `[add a number]` hint), **3. Would they invite me?** (3 strengths, best role,
+yes or no) and **4. Tailor to a vacancy** (paste the vacancy text, optionally note the result as the CV
+version of one of your applications). The answer streams in as it is written.
+
+Set it up (this is all that is needed):
+
+1. Create a key at <https://platform.openai.com/api-keys> and add credit to the account.
+2. Put it in `backend/.env` (or in `.env` for Docker, or in the Render environment): `OPENAI_API_KEY=sk-...`
+3. Restart the backend. The page shows "N of 20 requests left today" when it works and
+   "not set up" when the key is missing.
+
+- **Cost.** The default model `gpt-6-luna` is the cheapest ($0.10 in / $0.50 out per 1M tokens): a request is
+  about 0.2 cents. If the writing is not good enough set `CV_MODEL=gpt-6.1-terra` ($1 / $5) or
+  `gpt-6.2-sol` ($2 / $10). `AI_DAILY_LIMIT` (default 20) caps requests per student per day.
+- **Privacy.** The CV text goes to OpenAI with `store=false` and a hashed user id; we store no text, only
+  a counter row per request (for the limit). Email, phone and @handles are replaced by placeholders in the
+  browser before sending (switchable). Nothing the user wrote is logged.
+- **Prompts** are in `backend/cv_prompts.py`, the OpenAI calls in `backend/ai.py` (one file).
+- **Tests** do not need a key: `test_cv.py` fakes the client, `test_ai_sdk.py` runs the real SDK against a
+  local server that speaks the Responses API.
+- Streaming works through the Vite dev server and nginx (Docker). Behind Vercel's `/api` rewrite the
+  answer may arrive in one piece instead of word by word, which still works.
+
 ## Configuration
 
 | Variable | Where | Purpose |
 |---|---|---|
 | `SECRET_KEY` | backend | Signs JWTs. Required, no default. |
 | `DATABASE_URL` | backend | `sqlite:///./internship_tracker.db` (default) or a `postgresql://` URL (set automatically by Docker Compose). |
+| `OPENAI_API_KEY` | backend | Enables CV Lab. Optional: `CV_MODEL`, `CV_REASONING_EFFORT`, `AI_DAILY_LIMIT`. |
 | `CORS_ORIGINS` | backend | Comma-separated frontend origins allowed to call the API. |
 
 ## Status pipeline

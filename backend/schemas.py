@@ -220,6 +220,20 @@ class BoardPostOut(BaseModel):
     reported: bool  # the viewer already reported it
 
 
+# ─── CV Lab ───────────────────────────────────────────────────────────────────
+
+class CvRequest(BaseModel):
+    cv_text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=100, max_length=15000)]
+    vacancy_text: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=10000)]] = None
+    mode: Literal["honest", "roast"] = "honest"  # tone of the first step only
+
+
+class CvStatus(BaseModel):
+    enabled: bool  # the server has an AI key
+    daily_limit: int
+    remaining: int
+
+
 # ─── Dashboard ────────────────────────────────────────────────────────────────
 
 class UpcomingItem(BaseModel):

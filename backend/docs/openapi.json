@@ -922,6 +922,93 @@
         }
       }
     },
+    "/api/cv/status": {
+      "get": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Status",
+        "operationId": "status_api_cv_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/cv/{step}": {
+      "post": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Run Step",
+        "operationId": "run_step_api_cv__step__post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "step",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "roast",
+                "rewrite",
+                "verdict",
+                "tailor"
+              ],
+              "type": "string",
+              "title": "Step"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -1572,6 +1659,65 @@
           "application_id"
         ],
         "title": "BoardShare"
+      },
+      "CvRequest": {
+        "properties": {
+          "cv_text": {
+            "type": "string",
+            "maxLength": 15000,
+            "minLength": 100,
+            "title": "Cv Text"
+          },
+          "vacancy_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vacancy Text"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "honest",
+              "roast"
+            ],
+            "title": "Mode",
+            "default": "honest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv_text"
+        ],
+        "title": "CvRequest"
+      },
+      "CvStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "title": "Daily Limit"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "daily_limit",
+          "remaining"
+        ],
+        "title": "CvStatus"
       },
       "DashboardStats": {
         "properties": {

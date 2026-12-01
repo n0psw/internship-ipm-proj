@@ -18,6 +18,7 @@ export default function Navbar({ onAddClick }) {
           <nav className="topnav" aria-label="Main">
             <NavLink to="/dashboard" id="nav-tracker">My applications</NavLink>
             <NavLink to="/board" id="nav-board">Community board</NavLink>
+            <NavLink to="/cv" id="nav-cv">CV Lab</NavLink>
           </nav>
         </div>
         <div className="topbar-right">

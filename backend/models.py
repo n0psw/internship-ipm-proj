@@ -107,3 +107,14 @@ class BoardReport(Base):
     post_id = Column(Integer, ForeignKey("board_posts.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AiUsage(Base):
+    """One call to the AI service, kept to enforce the daily limit per student. Holds no text."""
+
+    __tablename__ = "ai_usage"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
